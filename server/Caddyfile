@@ -1,0 +1,64 @@
+# Веб-сервер перед DirgelTrue Server: принимает https и сам получает сертификаты.
+# Запускается вместе с сервером: docker compose up -d. Менять этот файл не нужно,
+# адрес и вид сертификата задаются в .env (DT_DOMAIN, DT_TLS), см. README, «https».
+{
+	# Управление по сети не нужно: настройка читается только при запуске.
+	admin off
+	persist_config off
+	# В список доверенных самого контейнера внутренний сертификат не добавляется: он заперт.
+	skip_install_trust
+
+	# При входе по IP-адресу программа не сообщает имя сайта, сертификат выбирается по этому имени.
+	default_sni {$DT_DOMAIN}
+
+	# Клиент, который медленно шлёт запрос, не держит соединение вечно.
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 60s
+			idle 2m
+		}
+	}
+
+	# Адреса и заголовки посетителей в журнал не пишутся.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>headers delete
+			}
+		}
+	}
+}
+
+# auto: адрес из интернета получает сертификат Let's Encrypt; IP, localhost и имена
+# .local, .internal, .home.arpa получают внутренний сертификат.
+(tls_auto) {
+	tls {
+		protocols tls1.2 tls1.3
+	}
+}
+
+# internal: внутренний сертификат для любого адреса.
+(tls_internal) {
+	tls internal {
+		protocols tls1.2 tls1.3
+	}
+}
+
+{$DT_DOMAIN} {
+	import tls_{$DT_TLS:auto}
+
+	request_body {
+		max_size 2MB
+	}
+
+	# Браузер запоминает, что сайт открывается только по https.
+	header ?Strict-Transport-Security "max-age=31536000"
+
+	# X-Forwarded-For и X-Forwarded-Proto Caddy ставит сам, значения посетителя отбрасывает.
+	reverse_proxy dirgeltrue-server:3000
+}

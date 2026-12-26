@@ -1,0 +1,56 @@
+{
+  "events": {
+    "dirgeltrue/events": {
+      "filePath": {
+        "classification": "CustomerContent",
+        "purpose": "FeatureInsight",
+        "endPoint": "none"
+      },
+      "eventType": {
+        "classification": "SystemMetaData",
+        "purpose": "FeatureInsight",
+        "endPoint": "none"
+      },
+      "agent": {
+        "classification": "SystemMetaData",
+        "purpose": "FeatureInsight",
+        "endPoint": "none"
+      },
+      "size": {
+        "classification": "SystemMetaData",
+        "purpose": "FeatureInsight",
+        "endPoint": "none",
+        "isMeasurement": true
+      },
+      "count": {
+        "classification": "SystemMetaData",
+        "purpose": "FeatureInsight",
+        "endPoint": "none",
+        "isMeasurement": true
+      },
+      "maxSize": {
+        "classification": "SystemMetaData",
+        "purpose": "FeatureInsight",
+        "endPoint": "none",
+        "isMeasurement": true
+      },
+      "timestamp": {
+        "classification": "SystemMetaData",
+        "purpose": "FeatureInsight",
+        "endPoint": "none"
+      },
+      "eventId": {
+        "classification": "SystemMetaData",
+        "purpose": "FeatureInsight",
+        "endPoint": "none"
+      }
+    }
+  },
+  "commonProperties": {
+    "X-DT-Client-Version": {
+      "classification": "SystemMetaData",
+      "purpose": "FeatureInsight",
+      "endPoint": "none"
+    }
+  }
+}

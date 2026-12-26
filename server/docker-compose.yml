@@ -1,0 +1,175 @@
+# Поле version: устарело в Compose Specification и не используется.
+# Общие запреты для всех контейнеров. Каждый проверяется перед выпуском попыткой нарушить.
+x-locked: &locked
+  # Файлы программы изнутри не изменить: писать можно только в тома.
+  read_only: true
+  # Особые права root сняты, получить их через другую программу тоже нельзя.
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  # Убирает завершённые процессы: иначе они остаются висеть и занимают весь pids_limit.
+  init: true
+  # Журнал не займёт весь диск.
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  # Отрабатывает один раз при запуске и завершается: создаёт внутренний сертификат,
+  # который годится только для DT_DOMAIN (certs/make-root.sh). Сеть ему не нужна.
+  certs:
+    <<: *locked
+    build: ./certs
+    # Образ собран здесь или загружен из подписанной сборки. Из интернета его не берут никогда:
+    # под этим именем там мог бы лежать чужой.
+    image: dirgeltrue/certs:local
+    pull_policy: never
+    network_mode: none
+    tmpfs: ["/tmp:size=1m,noexec,nosuid,nodev"]
+    mem_limit: 64m
+    memswap_limit: 64m
+    pids_limit: 30
+    environment:
+      DT_DOMAIN: ${DT_DOMAIN:?DT_DOMAIN обязателен — адрес сервера, например dt.company.ru (README, «https»)}
+    volumes:
+      - caddy-data:/data
+
+  # Единственный вход из сети: https. Сертификат Caddy получает и продлевает сам (Caddyfile).
+  caddy:
+    <<: *locked
+    build:
+      context: .
+      dockerfile: caddy/Dockerfile
+    image: dirgeltrue/caddy:local
+    pull_policy: never
+    # Единственное право: занять порты 80 и 443.
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 200
+    container_name: dirgeltrue-caddy
+    restart: unless-stopped
+    depends_on:
+      certs:
+        condition: service_completed_successfully
+      dirgeltrue-server:
+        condition: service_started
+    ports:
+      # 80 только перенаправляет на https и нужен для получения сертификата.
+      # 0.0.0.0 — только IPv4. Посетителей по IPv6 Docker показывает caddy под одним адресом:
+      # лимит входа стал бы общим, и чужие неверные пароли закрывали бы вход всем.
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+      - "0.0.0.0:443:443/udp"
+    environment:
+      DT_DOMAIN: ${DT_DOMAIN:?DT_DOMAIN обязателен — адрес сервера, например dt.company.ru (README, «https»)}
+      DT_TLS: ${DT_TLS:-auto}
+    volumes:
+      # Сертификаты и ключ внутреннего центра сертификации. Том не удаляйте и никому не передавайте.
+      - caddy-data:/data
+    networks:
+      outside:
+      dirgeltrue:
+        ipv4_address: ${DT_NET:-172.31.250}.2
+
+  dirgeltrue-server:
+    <<: *locked
+    # Больше памяти: DT_MEMORY в .env. Если сервер превысит предел, система его остановит, а Docker запустит снова.
+    # memswap_limit равен mem_limit: без него контейнер займёт ещё столько же в файле подкачки.
+    mem_limit: ${DT_MEMORY:-1g}
+    memswap_limit: ${DT_MEMORY:-1g}
+    pids_limit: 100
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: dirgeltrue/server:local
+    pull_policy: never
+    container_name: dirgeltrue-server
+    restart: unless-stopped
+    # Порт 3000 наружу не публикуется, снаружи сервер доступен только через caddy.
+    # Не добавляйте ports: это откроет http в обход https.
+    networks:
+      # Адрес закреплён: иначе сервер, запускаясь первым, занимает адрес caddy.
+      dirgeltrue:
+        ipv4_address: ${DT_NET:-172.31.250}.3
+    environment:
+      NODE_ENV: production
+      # Временные файлы SQLite и проверки копий: /tmp закрыт для записи.
+      TMPDIR: /app/data
+      HOST: 0.0.0.0
+      PORT: 3000
+      # Пусто — сервер сам создаст ключи при первом запуске и сохранит их в томе данных
+      # (/app/data/server-secrets.json). Свои значения задают в .env, не в этом файле.
+      JWT_SECRET: ${JWT_SECRET:-}
+      IP_HASH_SALT: ${IP_HASH_SALT:-}
+      MASTER_KEY: ${MASTER_KEY:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      # Доверенный прокси — ровно адрес caddy, а не вся подсеть. TRUST_PROXY из .env здесь не действует.
+      TRUST_PROXY: ${DT_NET:-172.31.250}.2
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      ENABLE_HSTS: ${ENABLE_HSTS:-false}
+      PANEL_SESSION_IDLE_SECONDS: ${PANEL_SESSION_IDLE_SECONDS:-3600}
+      PANEL_SESSION_MAX_SECONDS: ${PANEL_SESSION_MAX_SECONDS:-43200}
+      PANEL_REMEMBER_IDLE_SECONDS: ${PANEL_REMEMBER_IDLE_SECONDS:-604800}
+      PANEL_REMEMBER_MAX_SECONDS: ${PANEL_REMEMBER_MAX_SECONDS:-2592000}
+      # OAuth выключен по умолчанию, /metrics отключён без токена.
+      OAUTH_ENABLED: ${OAUTH_ENABLED:-false}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # Необязательные интеграции: без значений соответствующая функция
+      # отключена, но сервер стартует.
+      BASE_URL: ${BASE_URL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      # Биллинг выключен; при включении нужны секрет и таблица тарифов.
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      LEMON_SQUEEZY_WEBHOOK_SECRET: ${LEMON_SQUEEZY_WEBHOOK_SECRET:-}
+      BILLING_VARIANT_PLANS: ${BILLING_VARIANT_PLANS:-}
+      # Регистрация через сайт закрыта: первую компанию создаёт setup:company (README, «Первая компания»).
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-false}
+      # Функции, выключенные по умолчанию (описание — .env.example).
+      FINDINGS_REPORT_ENABLED: ${FINDINGS_REPORT_ENABLED:-false}
+      DEVPAGE_ENABLED: ${DEVPAGE_ENABLED:-false}
+      ACTIVITY_REPORT_ENABLED: ${ACTIVITY_REPORT_ENABLED:-false}
+      LIVE_FEED_ENABLED: ${LIVE_FEED_ENABLED:-false}
+      # Сроки хранения (AUDIT_RETENTION_DAYS=0 — журнал аудита не удаляется).
+      DEFAULT_RETENTION_DAYS: ${DEFAULT_RETENTION_DAYS:-90}
+      AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-365}
+      DEVICE_RETENTION_DAYS: ${DEVICE_RETENTION_DAYS:-180}
+      # Копия БД перед миграцией: в /app/data/encrypted-backups, а пока ключа от копий нет, в /app/data/backups.
+      MIGRATION_BACKUP: ${MIGRATION_BACKUP:-true}
+      # Ежедневная зашифрованная копия: /app/data/encrypted-backups.
+      DAILY_BACKUP_ENABLED: ${DAILY_BACKUP_ENABLED:-true}
+      DAILY_BACKUP_KEEP: ${DAILY_BACKUP_KEEP:-14}
+      # Импорт старых JSONL выключен.
+      LEGACY_IMPORT_ENABLED: ${LEGACY_IMPORT_ENABLED:-false}
+      # Хранилище
+      DATABASE_FILE: /app/data/dirgeltrue.db
+      LEGACY_DATA_DIRECTORY: /app/data
+    volumes:
+      # Данные (JSONL + SQLite) переживают пересоздание контейнера
+      - dirgeltrue-data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+networks:
+  # Через эту сеть caddy принимает посетителей и получает сертификаты.
+  outside:
+  # Внутренняя: выхода в интернет у сервера нет, данные наружу напрямую не отправить.
+  # Нужен он только для входа через Google и GitHub (OAUTH_ENABLED, по умолчанию выключен).
+  dirgeltrue:
+    internal: true
+    ipam:
+      config:
+        # Если подсеть занята, задайте в .env другую первую часть адреса: DT_NET=10.99.0
+        - subnet: ${DT_NET:-172.31.250}.0/29
+          # Адреса без закрепления выдаются только из .4–.7, чтобы не занять .2 и .3.
+          ip_range: ${DT_NET:-172.31.250}.4/30
+
+volumes:
+  caddy-data:
+  dirgeltrue-data:
