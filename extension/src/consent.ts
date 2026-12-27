@@ -177,11 +177,16 @@ function parseRecord(rec: unknown): ConsentState {
     return r.accepted ? 'accepted' : 'declined';
 }
 
+/** Как часто проверять, не решили ли в другом окне: о чужом решении VS Code не сообщает. */
+const OTHER_WINDOW_MS = 1_000;
+
 export class RecordingControl implements vscode.Disposable {
     private readonly item: vscode.StatusBarItem;
     private readonly disposables: vscode.Disposable[] = [];
     private readonly listeners = new Set<() => void>();
     private asking: Promise<void> | undefined;
+    private known = '';
+    private readonly watch: NodeJS.Timeout;
 
     constructor(
         private readonly context: vscode.ExtensionContext,
@@ -197,6 +202,10 @@ export class RecordingControl implements vscode.Disposable {
         );
         this.render();
         this.item.show();
+        this.known = this.state();
+        // Отказ, согласие и пауза из другого окна действуют и здесь: на учёт строк, проверку кода и индикатор.
+        this.watch = setInterval(() => { if (this.state() !== this.known) { this.changed(); } }, OTHER_WINDOW_MS);
+        this.watch.unref?.();
     }
 
     /** Согласие текущей учётной записи (без входа — локальное). */
@@ -259,6 +268,7 @@ export class RecordingControl implements vscode.Disposable {
     }
 
     public dispose(): void {
+        clearInterval(this.watch);
         this.disposables.forEach(d => d.dispose());
         this.listeners.clear();
     }
@@ -292,7 +302,12 @@ export class RecordingControl implements vscode.Disposable {
         return map && typeof map === 'object' && !Array.isArray(map) ? map : {};
     }
 
+    private state(): string {
+        return `${this.consent}|${this.paused}`;
+    }
+
     private changed(): void {
+        this.known = this.state();
         this.render();
         for (const l of [...this.listeners]) { l(); }
     }

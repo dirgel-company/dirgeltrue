@@ -169,7 +169,8 @@ export function parseServerFeatures(data: unknown): ServerFeatures {
             findingRules = rules as string[];
         }
         const raw = (f as Record<string, unknown>).eventTypes;
-        if (Array.isArray(raw) && raw.every(t => typeof t === 'string')) {
+        // Пустой список — ошибка сервера, а не «ничего не принимаю»: иначе всё ушло бы типом, которого он не объявлял.
+        if (Array.isArray(raw) && raw.length > 0 && raw.every(t => typeof t === 'string')) {
             eventTypes = [...new Set(raw as string[])];
         }
     }
@@ -361,7 +362,7 @@ export function describeLoginFailure(status: number, data: unknown, headers: Hea
         return `Вход временно заблокирован после нескольких неудачных попыток. ${wait}`;
     }
     if (status === 429 || code === 'RATE_LIMITED') {
-        const base = humanMessageOf(data) ?? 'Слишком много попыток входа.';
+        const base = plainServerText(humanMessageOf(data)) ?? 'Слишком много попыток входа.';
         return `${base.replace(/\s*$/, '')}${/[.!?]$/.test(base) ? '' : '.'} ${wait}`;
     }
     if (code === 'INVALID_CREDENTIALS') {
@@ -374,8 +375,7 @@ export function describeLoginFailure(status: number, data: unknown, headers: Hea
         return `${base.replace(/[.!]+$/, '')}. Вход невозможен, обратитесь к администратору компании.`;
     }
     const d = (data && typeof data === 'object' ? data : {}) as { error?: unknown; message?: unknown };
-    const text = code ? d.message : (d.error || d.message);
-    return typeof text === 'string' && text ? text : `Статус ответа: ${status}`;
+    return plainServerText(code ? d.message : (d.error || d.message)) ?? `Статус ответа: ${status}`;
 }
 
 /**

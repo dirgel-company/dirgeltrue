@@ -161,7 +161,7 @@ export const RENAME_RETRY_DELAYS_MS = [20, 50, 100, 200];
  * Временный отказ rename на Windows: файл назначения открыт антивирусом, индексатором, другим окном
  * VS Code (EPERM, EACCES, EBUSY). Повторяем; не помогло — запасной вариант.
  */
-function isTransientRenameError(err: unknown): boolean {
+export function isTransientRenameError(err: unknown): boolean {
     const code = (err as { code?: unknown } | undefined)?.code;
     return code === 'EPERM' || code === 'EACCES' || code === 'EBUSY';
 }
@@ -568,7 +568,7 @@ const LEGACY_PATTERNS = [
     /^quarantine.*\.jsonl(\.tmp)?$/,
     /^delivery-log.*\.jsonl(\.tmp)?$/
 ];
-const QUEUE_WINDOW_RE = /^queue\.(\d+)\.[A-Za-z0-9-]+\.jsonl$/;
+const QUEUE_WINDOW_RE = /^queue\.(\d+)\.[A-Za-z0-9-]+\.jsonl(\.tmp)?$/;
 
 /**
  * При первом запуске новой версии удалить журналы событий, очередей, карантина и
