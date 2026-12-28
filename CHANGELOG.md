@@ -3,7 +3,7 @@
 ## Расширение 2.1.0
 
 - Расширение теперь и на английском. Язык берётся из языка VS Code: в русском всё по-русски, в остальных по-английски.
-- The extension is now available in English: the interface follows the VS Code language. The company server panel and these pages are still in Russian.
+- The extension is now available in English: the interface follows the VS Code language. The company server panel is still in Russian; English web pages come with the next server release.
 
 ## Расширение 2.0.3
 
