@@ -8,7 +8,7 @@ DirgelTrue показывает команде, как появляется ко
 
 ## Установить расширение
 
-[DirgelTrue в магазине VS Code](https://marketplace.visualstudio.com/items?itemName=dirgel.dirgeltrue), версия 2.0 пока только для Windows x64. Без сервера оно работает на одном компьютере и ничего не отправляет.
+[DirgelTrue в магазине VS Code](https://marketplace.visualstudio.com/items?itemName=dirgel.dirgeltrue), есть для Windows x64 и Linux x64. Подключать агентов (Claude Code, Codex, Cline, Copilot) пока можно только в Windows. Без сервера оно работает на одном компьютере и ничего не отправляет.
 
 ## Установить сервер
 
