@@ -20,6 +20,7 @@
  *    запись на этом компьютере идёт, а отправка на сервер приостановлена (см. README).
  */
 import * as vscode from 'vscode';
+import { L } from './i18n';
 
 export const CONSENT_KEY = 'dirgelTrue.consent';
 export const CONSENT_BY_ACCOUNT_KEY = 'dirgelTrue.consentByAccount';
@@ -39,93 +40,93 @@ export const PAUSE_KEY = 'dirgelTrue.recordingPaused';
 // 10: тимлид может видеть замечания проверки кода. Решения версии 9 считаются непринятыми.
 export const CONSENT_VERSION = 10;
 
-export const CONSENT_ACCEPT = 'Согласен';
-export const CONSENT_DECLINE = 'Не согласен';
+export const CONSENT_ACCEPT = L('Согласен', 'Agree');
+export const CONSENT_DECLINE = L('Не согласен', 'Do not agree');
 export const TOGGLE_PAUSE_COMMAND = 'dirgeltrue.togglePause';
 export const SHOW_CONSENT_COMMAND = 'dirgeltrue.showConsent';
 
-export const CONSENT_TITLE = 'DirgelTrue: согласие на сбор статистики набора кода';
+export const CONSENT_TITLE = L('DirgelTrue: согласие на сбор статистики набора кода', 'DirgelTrue: consent to collecting code typing statistics');
 /** Какой текст показать: local — ничего не передаётся по сети; server — события уходят на сервер компании. */
 export type ConsentMode = 'local' | 'server';
 
-const CONSENT_INTRO = 'Расширение отмечает, как появился код в редакторе: набран вручную, вставлен, принят из inline-подсказки, внесён программной правкой или изменён вне редактора.';
+const CONSENT_INTRO = L('Расширение отмечает, как появился код в редакторе: набран вручную, вставлен, принят из inline-подсказки, внесён программной правкой или изменён вне редактора.', 'The extension notes how code appeared in the editor: typed by hand, pasted, accepted from an inline suggestion, made by a programmatic edit or changed outside the editor.');
 
 /** Что расширение помнит на этом компьютере. Для сервера отличается только конец: объёмы по агентам уходят туда. */
 const consentLines = (mode: ConsentMode): string[] => [
-    'Для файлов с кодом в рабочей папке расширение также помнит, откуда взялась каждая строка: набрана, вставлена, принята из подсказки,',
-    'внесена программной правкой, изменена вне редактора или пришла из git. Для этого оно читает эти файлы, журнал действий git',
-    'и список файлов git (имена, размер, время изменения и добавления в git)',
-    'и хранит путь файла, отпечаток каждой строки (число со случайной добавкой: текста в нём нет, но тот, у кого есть доступ к этому компьютеру, может подобрать короткую строку), длину её частей',
-    'и отпечатки удалённых строк. Всё это остаётся только на этом компьютере, никуда не передаётся и удаляется,',
-    'если файл не менялся 90 дней.',
+    L('Для файлов с кодом в рабочей папке расширение также помнит, откуда взялась каждая строка: набрана, вставлена, принята из подсказки,', 'For code files in the workspace folder the extension also remembers where each line came from: typed, pasted, accepted from a suggestion,'),
+    L('внесена программной правкой, изменена вне редактора или пришла из git. Для этого оно читает эти файлы, журнал действий git', 'made by a programmatic edit, changed outside the editor or came from git. For this it reads these files, the git action log'),
+    L('и список файлов git (имена, размер, время изменения и добавления в git)', 'and git’s list of files (names, size, time of change and of adding to git)'),
+    L('и хранит путь файла, отпечаток каждой строки (число со случайной добавкой: текста в нём нет, но тот, у кого есть доступ к этому компьютеру, может подобрать короткую строку), длину её частей', 'and stores the file path, a fingerprint of each line (a number with a random salt: it contains no text, but someone with access to this computer could guess a short line), the lengths of its parts'),
+    L('и отпечатки удалённых строк. Всё это остаётся только на этом компьютере, никуда не передаётся и удаляется,', 'and fingerprints of deleted lines. All of this stays only on this computer, is not sent anywhere and is deleted'),
+    L('если файл не менялся 90 дней.', 'if the file has not changed for 90 days.'),
     '',
-    'Сохранённые файлы с кодом и настройками в рабочей папке расширение проверяет на ошибки и забытые пароли. Проверка идёт на этом компьютере:',
-    ...(mode === 'local' ? ['сами файлы, замечания и найденные пароли не записываются и никуда не передаются.']
-        : ['сами файлы, найденные пароли, номера строк и тексты замечаний не записываются и никуда не передаются.']),
-    'Если вы отметите замечание как «не ошибка», сохраняется отпечаток этой строки (число со случайной добавкой).',
-    'Текст с просьбой исправить замечание (путь файла, номера строк, имена из кода, но не сам код и не пароли) попадает в буфер обмена',
-    'или в поле ввода Claude Code, только если вы сами нажмёте кнопку.',
+    L('Сохранённые файлы с кодом и настройками в рабочей папке расширение проверяет на ошибки и забытые пароли. Проверка идёт на этом компьютере:', 'The extension checks saved code and settings files in the workspace folder for mistakes and forgotten passwords. The check runs on this computer:'),
+    ...(mode === 'local' ? [L('сами файлы, замечания и найденные пароли не записываются и никуда не передаются.', 'the files, findings and passwords found are not recorded and are not sent anywhere.')]
+        : [L('сами файлы, найденные пароли, номера строк и тексты замечаний не записываются и никуда не передаются.', 'the files, passwords found, line numbers and finding texts are not recorded and are not sent anywhere.')]),
+    L('Если вы отметите замечание как «не ошибка», сохраняется отпечаток этой строки (число со случайной добавкой).', 'If you mark a finding as “not an error”, a fingerprint of that line is saved (a number with a random salt).'),
+    L('Текст с просьбой исправить замечание (путь файла, номера строк, имена из кода, но не сам код и не пароли) попадает в буфер обмена', 'A request to fix a finding (file path, line numbers, names from the code, but not the code itself and not passwords) goes to the clipboard'),
+    L('или в поле ввода Claude Code, только если вы сами нажмёте кнопку.', 'or into the Claude Code input field only if you press the button yourself.'),
     ...(mode === 'local' ? [] : [
         '',
-        'ТИМЛИД МОЖЕТ ВИДЕТЬ ЗАМЕЧАНИЯ. Если администратор сервера включил их приём, на сервер компании о каждом замечании, которое после конца',
-        'часа всё ещё есть в сохранённом файле, уходят: вид замечания, путь файла, чья это строка (набрана, агент или подсказка, другое),',
-        'состояние (открыто, исправлено, скрыто вами как «не ошибка»), часы, когда оно найдено и изменилось, и случайный номер. Скрытое вами тоже видно — как скрытое.',
-        'Замечания в строках, происхождение которых неизвестно, и в файлах настроек не передаются.',
-        'Передаются и замечания в коде, написанном раньше: до входа, при выключенной телеметрии или пока сервер их не принимал.',
-        'Чтобы помнить замечания между запусками, на этом компьютере хранятся путь файла, вид замечания, чья строка, состояние, часы, ветка git,',
-        'отпечаток строк, случайный номер, ваш идентификатор и адрес сервера — до 90 дней с того дня, когда замечание видели в последний раз.'
+        L('ТИМЛИД МОЖЕТ ВИДЕТЬ ЗАМЕЧАНИЯ. Если администратор сервера включил их приём, на сервер компании о каждом замечании, которое после конца', 'YOUR TEAM LEAD CAN SEE FINDINGS. If the server administrator has turned on receiving them, then for every finding that is still in the saved file'),
+        L('часа всё ещё есть в сохранённом файле, уходят: вид замечания, путь файла, чья это строка (набрана, агент или подсказка, другое),', 'after the hour ends, the company server receives: the kind of finding, the file path, whose line it is (typed, agent or suggestion, other),'),
+        L('состояние (открыто, исправлено, скрыто вами как «не ошибка»), часы, когда оно найдено и изменилось, и случайный номер. Скрытое вами тоже видно — как скрытое.', 'its state (open, fixed, hidden by you as “not an error”), the hours when it was found and changed, and a random number. What you hid is visible too — as hidden.'),
+        L('Замечания в строках, происхождение которых неизвестно, и в файлах настроек не передаются.', 'Findings in lines of unknown origin and in settings files are not sent.'),
+        L('Передаются и замечания в коде, написанном раньше: до входа, при выключенной телеметрии или пока сервер их не принимал.', 'Findings in code written earlier are sent too: before sign-in, while telemetry was off or while the server was not accepting them.'),
+        L('Чтобы помнить замечания между запусками, на этом компьютере хранятся путь файла, вид замечания, чья строка, состояние, часы, ветка git,', 'To remember findings between launches, this computer stores the file path, the kind of finding, whose line, the state, the hours, the git branch,'),
+        L('отпечаток строк, случайный номер, ваш идентификатор и адрес сервера — до 90 дней с того дня, когда замечание видели в последний раз.', 'a fingerprint of the lines, a random number, your identifier and the server address — up to 90 days from the day the finding was last seen.')
     ]),
     '',
-    'Если вы сами подключите агента (Claude Code, Codex, Cline или Copilot) командой «DirgelTrue: Подключить или отключить агентов»,',
-    'он будет сообщать расширению о каждой своей правке. На этом компьютере остаются название агента, время, полный путь файла, отпечатки',
-    'новых и соседних с ними строк и их место в файле, в том числе для файлов вне рабочей папки. Сообщения о файлах открытой папки удаляются вскоре после обработки, остальные — через 7 дней.',
-    'Код и переписка с агентом из них не сохраняются. В памяти строк остаётся название агента.',
-    'Claude Code сообщает и о каждой своей команде в терминале: остаются время её начала и конца и папка, в которой она шла (примерно на 10 минут, пока VS Code запущен).',
-    'Сама команда и её вывод не сохраняются. Код, который изменился на диске за это время или за несколько секунд до начала команды, подписывается именем агента.',
-    'Чтобы не приписать агенту файл, который сохранили вы, несколько минут хранятся время сохранения и отпечаток пути файла.',
-    mode === 'local' ? 'Никуда с этого компьютера это не передаётся.'
-        : 'Из сообщений агентов на сервер компании уходят только название агента, путь файла, час, число правок и сколько символов агент записал.'
+    L('Если вы сами подключите агента (Claude Code, Codex, Cline или Copilot) командой «DirgelTrue: Подключить или отключить агентов»,', 'If you yourself connect an agent (Claude Code, Codex, Cline or Copilot) with the command “DirgelTrue: Connect or Disconnect Agents”,'),
+    L('он будет сообщать расширению о каждой своей правке. На этом компьютере остаются название агента, время, полный путь файла, отпечатки', 'it will tell the extension about each of its edits. This computer keeps the agent’s name, the time, the full file path, fingerprints'),
+    L('новых и соседних с ними строк и их место в файле, в том числе для файлов вне рабочей папки. Сообщения о файлах открытой папки удаляются вскоре после обработки, остальные — через 7 дней.', 'of the new and neighbouring lines and their position in the file, including for files outside the workspace folder. Messages about files of the open folder are deleted soon after processing, the rest after 7 days.'),
+    L('Код и переписка с агентом из них не сохраняются. В памяти строк остаётся название агента.', 'Code and conversations with the agent are not saved from them. Line memory keeps the agent’s name.'),
+    L('Claude Code сообщает и о каждой своей команде в терминале: остаются время её начала и конца и папка, в которой она шла (примерно на 10 минут, пока VS Code запущен).', 'Claude Code also reports each of its terminal commands: the time it started and ended and the folder it ran in are kept (for about 10 minutes, while VS Code is running).'),
+    L('Сама команда и её вывод не сохраняются. Код, который изменился на диске за это время или за несколько секунд до начала команды, подписывается именем агента.', 'The command itself and its output are not saved. Code that changed on disk during that time, or a few seconds before the command started, is labeled with the agent’s name.'),
+    L('Чтобы не приписать агенту файл, который сохранили вы, несколько минут хранятся время сохранения и отпечаток пути файла.', 'So that a file you saved is not attributed to the agent, the save time and a fingerprint of the file path are kept for a few minutes.'),
+    mode === 'local' ? L('Никуда с этого компьютера это не передаётся.', 'None of this is sent anywhere from this computer.')
+        : L('Из сообщений агентов на сервер компании уходят только название агента, путь файла, час, число правок и сколько символов агент записал.', 'From agent messages, the company server receives only the agent’s name, the file path, the hour, the number of edits and how many characters the agent wrote.')
 ];
 
 const CONSENT_FOOTER = [
-    'До вашего согласия статистика не записывается. Пометки, которые вы ставите сами, от согласия не зависят: они хранятся',
-    'только на этом компьютере 90 дней, без текста кода. Запись можно в любой момент приостановить кликом по индикатору',
-    '«DirgelTrue» в строке состояния или командой «DirgelTrue: Пауза/Возобновить запись» — время паузы не учитывается.',
-    'Решение можно изменить командой «DirgelTrue: Согласие на сбор статистики».'
+    L('До вашего согласия статистика не записывается. Пометки, которые вы ставите сами, от согласия не зависят: они хранятся', 'No statistics are recorded before you consent. Marks that you add yourself do not depend on consent: they are kept'),
+    L('только на этом компьютере 90 дней, без текста кода. Запись можно в любой момент приостановить кликом по индикатору', 'only on this computer for 90 days, without the code text. You can pause recording at any time by clicking the'),
+    L('«DirgelTrue» в строке состояния или командой «DirgelTrue: Пауза/Возобновить запись» — время паузы не учитывается.', '“DirgelTrue” item in the status bar or with the command “DirgelTrue: Pause/Resume Recording” — paused time is not counted.'),
+    L('Решение можно изменить командой «DirgelTrue: Согласие на сбор статистики».', 'You can change your decision with the command “DirgelTrue: Statistics Collection Consent”.')
 ];
 
 const consentDetailServer = (accountLabel?: string): string => [
-    ...(accountLabel ? [`Учётная запись: ${accountLabel}. Решение относится только к ней.`, ''] : []),
+    ...(accountLabel ? [L(`Учётная запись: ${accountLabel}. Решение относится только к ней.`, `Account: ${accountLabel}. The decision applies only to it.`), ''] : []),
     CONSENT_INTRO,
     '',
-    'На сервер компании (если вы вошли в учётную запись) уходят часовые итоги, одна запись на файл, час и тип:',
-    '• относительный путь файла внутри рабочей папки (например, src/app.ts); для файлов вне рабочей папки — только имя файла;',
-    '• тип события (ручной ввод, вставка, принятая подсказка, программная правка, записано агентом) и название подключённого вами агента;',
-    '• сумма длин в символах, число событий и длина самого крупного фрагмента;',
-    '• время — только начало часа;',
-    '• случайный идентификатор записи (UUID).',
+    L('На сервер компании (если вы вошли в учётную запись) уходят часовые итоги, одна запись на файл, час и тип:', 'The company server (if you are signed in) receives hourly totals, one record per file, hour and type:'),
+    L('• относительный путь файла внутри рабочей папки (например, src/app.ts); для файлов вне рабочей папки — только имя файла;', '• the file path relative to the workspace folder (for example, src/app.ts); for files outside the workspace folder, only the file name;'),
+    L('• тип события (ручной ввод, вставка, принятая подсказка, программная правка, записано агентом) и название подключённого вами агента;', '• the event type (typed, paste, accepted suggestion, programmatic edit, written by an agent) and the name of the agent you connected;'),
+    L('• сумма длин в символах, число событий и длина самого крупного фрагмента;', '• the total length in characters, the number of events and the length of the largest fragment;'),
+    L('• время — только начало часа;', '• the time — only the start of the hour;'),
+    L('• случайный идентификатор записи (UUID).', '• a random record identifier (UUID).'),
     '',
-    'Сам код и содержимое файлов никогда не записываются и не отправляются. Изменения файлов вне редактора на сервер не уходят,',
-    'кроме объёмов, записанных подключёнными агентами.',
-    'Чтобы отличить вставку, расширение при подозрительных изменениях читает буфер обмена; его содержимое не сохраняется.',
-    'На этом компьютере хранятся такие же часовые итоги, 90 дней, а также очередь отправки (записи старше 30 дней не отправляются) и служебные журналы доставки:',
-    'в них есть пути файлов и время отправки, они ограничены размером, а не сроком.',
+    L('Сам код и содержимое файлов никогда не записываются и не отправляются. Изменения файлов вне редактора на сервер не уходят,', 'The code itself and file contents are never recorded or sent. File changes made outside the editor are not sent to the server,'),
+    L('кроме объёмов, записанных подключёнными агентами.', 'except amounts written by connected agents.'),
+    L('Чтобы отличить вставку, расширение при подозрительных изменениях читает буфер обмена; его содержимое не сохраняется.', 'To recognize a paste, the extension reads the clipboard on suspicious changes; its contents are not saved.'),
+    L('На этом компьютере хранятся такие же часовые итоги, 90 дней, а также очередь отправки (записи старше 30 дней не отправляются) и служебные журналы доставки:', 'This computer keeps the same hourly totals for 90 days, plus the send queue (records older than 30 days are not sent) and delivery service logs:'),
+    L('в них есть пути файлов и время отправки, они ограничены размером, а не сроком.', 'they contain file paths and send times and are limited by size, not by age.'),
     '',
     ...consentLines('server'),
     '',
-    'Записи привязаны к вашей учётной записи. Тимлид вашей компании по умолчанию видит только общие итоги по компании,',
-    'в том числе сколько записал каждый агент и, если приём замечаний включён, сколько замечаний каждого вида.',
-    'Администратор сервера может включить данные по каждому разработчику: страницу разработчика (итоги, файлы, недели),',
-    'отчёт о времени работы в редакторе и ленту событий с именем. По умолчанию всё это выключено. Если страница разработчика включена,',
-    'вы видите о себе те же данные по команде «DirgelTrue: Показать мою сводку».',
+    L('Записи привязаны к вашей учётной записи. Тимлид вашей компании по умолчанию видит только общие итоги по компании,', 'Records are tied to your account. By default your company’s team lead sees only company-wide totals,'),
+    L('в том числе сколько записал каждый агент и, если приём замечаний включён, сколько замечаний каждого вида.', 'including how much each agent wrote and, if receiving findings is on, how many findings of each kind.'),
+    L('Администратор сервера может включить данные по каждому разработчику: страницу разработчика (итоги, файлы, недели),', 'The server administrator can turn on per-developer data: a developer page (totals, files, weeks),'),
+    L('отчёт о времени работы в редакторе и ленту событий с именем. По умолчанию всё это выключено. Если страница разработчика включена,', 'a report on time worked in the editor and an event feed with names. All of this is off by default. If the developer page is on,'),
+    L('вы видите о себе те же данные по команде «DirgelTrue: Показать мою сводку».', 'you can see the same data about yourself with the command “DirgelTrue: Show My Summary”.'),
     '',
-    'Сервер компании дополнительно сам записывает время получения каждой записи. При выходе из учётной записи, блокировке входа,',
-    'множестве неудачных попыток и повторе токена сессии сервер пишет в журнал безопасности хеш IP-адреса, а также может записать тип',
-    'клиента (User-Agent) и введённый логин. Версия расширения попадает в журнал сервера.',
-    'Сроки хранения задаёт администратор сервера; по умолчанию итоги хранятся 90 дней, журнал безопасности — 365 дней.',
+    L('Сервер компании дополнительно сам записывает время получения каждой записи. При выходе из учётной записи, блокировке входа,', 'The company server also records when each record was received. On sign-out, sign-in blocking,'),
+    L('множестве неудачных попыток и повторе токена сессии сервер пишет в журнал безопасности хеш IP-адреса, а также может записать тип', 'many failed attempts and session token reuse, the server writes a hash of the IP address to its security log, and may also record the client'),
+    L('клиента (User-Agent) и введённый логин. Версия расширения попадает в журнал сервера.', 'type (User-Agent) and the login entered. The extension version goes into the server log.'),
+    L('Сроки хранения задаёт администратор сервера; по умолчанию итоги хранятся 90 дней, журнал безопасности — 365 дней.', 'Retention periods are set by the server administrator; by default totals are kept for 90 days, the security log for 365 days.'),
     '',
-    'Если в VS Code отключена телеметрия (настройка telemetry.telemetryLevel), отправка на сервер приостанавливается,',
-    'а запись на этом компьютере продолжается.',
+    L('Если в VS Code отключена телеметрия (настройка telemetry.telemetryLevel), отправка на сервер приостанавливается,', 'If telemetry is off in VS Code (the telemetry.telemetryLevel setting), sending to the server is paused'),
+    L('а запись на этом компьютере продолжается.', 'while recording on this computer continues.'),
     '',
     ...CONSENT_FOOTER
 ].join('\n');
@@ -133,18 +134,18 @@ const consentDetailServer = (accountLabel?: string): string => [
 const consentDetailLocal = (): string => [
     CONSENT_INTRO,
     '',
-    'На этом компьютере записываются часовые итоги, одна запись на файл, час и тип:',
-    '• относительный путь файла внутри рабочей папки (например, src/app.ts); для файлов вне рабочей папки — только имя файла;',
-    '• тип события (ручной ввод, вставка, принятая подсказка, программная правка, изменение вне редактора);',
-    '• сумма длин в символах, число событий и длина самого крупного фрагмента;',
-    '• время — только начало часа.',
+    L('На этом компьютере записываются часовые итоги, одна запись на файл, час и тип:', 'This computer records hourly totals, one record per file, hour and type:'),
+    L('• относительный путь файла внутри рабочей папки (например, src/app.ts); для файлов вне рабочей папки — только имя файла;', '• the file path relative to the workspace folder (for example, src/app.ts); for files outside the workspace folder, only the file name;'),
+    L('• тип события (ручной ввод, вставка, принятая подсказка, программная правка, изменение вне редактора);', '• the event type (typed, paste, accepted suggestion, programmatic edit, change outside the editor);'),
+    L('• сумма длин в символах, число событий и длина самого крупного фрагмента;', '• the total length in characters, the number of events and the length of the largest fragment;'),
+    L('• время — только начало часа.', '• the time — only the start of the hour.'),
     '',
-    'Сам код и содержимое файлов никогда не записываются. Записи старше 90 дней удаляются.',
-    'Чтобы отличить вставку, расширение при подозрительных изменениях читает буфер обмена; его содержимое не сохраняется.',
+    L('Сам код и содержимое файлов никогда не записываются. Записи старше 90 дней удаляются.', 'The code itself and file contents are never recorded. Records older than 90 days are deleted.'),
+    L('Чтобы отличить вставку, расширение при подозрительных изменениях читает буфер обмена; его содержимое не сохраняется.', 'To recognize a paste, the extension reads the clipboard on suspicious changes; its contents are not saved.'),
     '',
     ...consentLines('local'),
     '',
-    'Статистика хранится только на этом компьютере и никуда не передаётся: в этом режиме расширение не обращается к сети.',
+    L('Статистика хранится только на этом компьютере и никуда не передаётся: в этом режиме расширение не обращается к сети.', 'Statistics are kept only on this computer and are not sent anywhere: in this mode the extension does not access the network.'),
     '',
     ...CONSENT_FOOTER
 ].join('\n');
@@ -315,20 +316,20 @@ export class RecordingControl implements vscode.Disposable {
     private render(): void {
         switch (this.consent) {
             case 'unknown':
-                this.item.text = '$(question) DirgelTrue: нужно согласие';
-                this.item.tooltip = 'Статистика не записывается: нужно ваше согласие. Нажмите, чтобы посмотреть, что записывается.';
+                this.item.text = L('$(question) DirgelTrue: нужно согласие', '$(question) DirgelTrue: consent needed');
+                this.item.tooltip = L('Статистика не записывается: нужно ваше согласие. Нажмите, чтобы посмотреть, что записывается.', 'Statistics are not being recorded: your consent is needed. Click to see what is recorded.');
                 break;
             case 'declined':
-                this.item.text = '$(circle-slash) DirgelTrue: выключено';
-                this.item.tooltip = 'Вы не дали согласие — статистика не записывается и не отправляется. Нажмите, чтобы изменить решение.';
+                this.item.text = L('$(circle-slash) DirgelTrue: выключено', '$(circle-slash) DirgelTrue: off');
+                this.item.tooltip = L('Вы не дали согласие — статистика не записывается и не отправляется. Нажмите, чтобы изменить решение.', 'You did not consent — statistics are not recorded or sent. Click to change your decision.');
                 break;
             default:
                 if (this.paused) {
-                    this.item.text = '$(debug-pause) DirgelTrue: пауза';
-                    this.item.tooltip = 'Запись на паузе: события не записываются и не засчитываются. Нажмите, чтобы возобновить.';
+                    this.item.text = L('$(debug-pause) DirgelTrue: пауза', '$(debug-pause) DirgelTrue: paused');
+                    this.item.tooltip = L('Запись на паузе: события не записываются и не засчитываются. Нажмите, чтобы возобновить.', 'Recording is paused: events are not recorded or counted. Click to resume.');
                 } else {
-                    this.item.text = '$(record) DirgelTrue: запись';
-                    this.item.tooltip = 'Статистика записывается (без кода: путь файла, тип, длина, час). Нажмите, чтобы приостановить.';
+                    this.item.text = L('$(record) DirgelTrue: запись', '$(record) DirgelTrue: recording');
+                    this.item.tooltip = L('Статистика записывается (без кода: путь файла, тип, длина, час). Нажмите, чтобы приостановить.', 'Statistics are being recorded (no code: file path, type, length, hour). Click to pause.');
                 }
         }
     }

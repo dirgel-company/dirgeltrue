@@ -10,6 +10,7 @@ import { isDeepStrictEqual } from 'util';
 import { AgentId } from './agentSignals';
 import { writeFileAtomicSync } from './hourlyStore';
 import { insertAt, removeAt } from './jsonText';
+import { L, isEnglish } from './i18n';
 
 const SCRIPT = 'dirgeltrue-agent-hook';
 const MARK = `${SCRIPT}.ps1`;
@@ -32,10 +33,10 @@ export interface AgentInfo {
 }
 
 export const AGENT_LIST: readonly AgentInfo[] = [
-    { id: 'claude', name: 'Claude Code', note: 'Если Claude Code уже запущен, начните новый сеанс.' },
-    { id: 'codex', name: 'Codex', note: 'Codex попросит подтвердить новую запись: введите в нём /hooks и разрешите её. До этого она не действует.' },
-    { id: 'cline', name: 'Cline', note: 'В настройках Cline должен быть включён пункт «Enable Hooks».' },
-    { id: 'copilot', name: 'Copilot', note: 'Если Copilot уже запущен, начните новый сеанс.' }
+    { id: 'claude', name: 'Claude Code', note: L('Если Claude Code уже запущен, начните новый сеанс.', 'If Claude Code is already running, start a new session.') },
+    { id: 'codex', name: 'Codex', note: L('Codex попросит подтвердить новую запись: введите в нём /hooks и разрешите её. До этого она не действует.', 'Codex will ask you to confirm the new entry: type /hooks in it and allow it. Until then it does not work.') },
+    { id: 'cline', name: 'Cline', note: L('В настройках Cline должен быть включён пункт «Enable Hooks».', '“Enable Hooks” must be turned on in Cline settings.') },
+    { id: 'copilot', name: 'Copilot', note: L('Если Copilot уже запущен, начните новый сеанс.', 'If Copilot is already running, start a new session.') }
 ];
 
 /** Настройки агента не такие, как ожидалось: текст показывается человеку. */
@@ -63,7 +64,7 @@ export const isPresent = (id: AgentId, p: AgentPlaces): boolean =>
 /** Одна и та же строка годится для bash, cmd и PowerShell: разные агенты запускают её по-разному. */
 function commandFor(id: AgentId, p: AgentPlaces): string {
     const script = path.join(p.dir, MARK).replace(/\\/g, '/');
-    if (/["“”„$`%!]/.test(script)) { throw new SetupError(`В пути «${script}» есть знаки, с которыми агент не сможет запустить программу.`); }
+    if (/["“”„$`%!]/.test(script)) { throw new SetupError(L(`В пути «${script}» есть знаки, с которыми агент не сможет запустить программу.`, `The path “${script}” contains characters that stop the agent from running the program.`)); }
     return `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${script}" ${id}`;
 }
 
@@ -78,15 +79,21 @@ function entriesFor(id: 'claude' | 'codex', p: AgentPlaces): Array<[HookEvent, o
     return [['PostToolUse', { matcher: 'Edit|Write|MultiEdit|Bash|PowerShell', hooks }], ['PostToolUseFailure', { matcher: 'Bash|PowerShell', hooks }]];
 }
 
-function ownFile(id: 'cline' | 'copilot', p: AgentPlaces): string {
+function ownFile(id: 'cline' | 'copilot', p: AgentPlaces, english: boolean = isEnglish()): string {
     if (id === 'copilot') {
         return `${JSON.stringify({ version: 1, hooks: { postToolUse: [{ type: 'command', command: commandFor(id, p), timeoutSec: TIMEOUT_S }] } }, null, 2)}\n`;
     }
-    return `\uFEFF# Файл создан расширением DirgelTrue. Удалить его можно командой «DirgelTrue: Подключить или отключить агентов».\r
+    const note = english
+        ? 'This file was created by the DirgelTrue extension. You can delete it with the command "DirgelTrue: Connect or Disconnect Agents".'
+        : 'Файл создан расширением DirgelTrue. Удалить его можно командой «DirgelTrue: Подключить или отключить агентов».';
+    return `\uFEFF# ${note}\r
 $hook = ${quoted(path.join(p.dir, MARK))}\r
 if (Test-Path -LiteralPath $hook) { & $hook cline } else { '{"cancel":false}' }\r
 `;
 }
+
+/** Наш файл целиком: язык VS Code мог смениться после подключения. */
+const isOwnFile = (text: string, id: 'cline' | 'copilot', p: AgentPlaces) => [false, true].some(english => text === ownFile(id, p, english));
 
 /** Что и куда добавится — показывается до согласия. */
 export function preview(id: AgentId, p: AgentPlaces): { file: string; added: string; creates: boolean } {
@@ -105,7 +112,7 @@ export function isConnected(id: AgentId, p: AgentPlaces): boolean {
     try {
         if (id === 'claude' || id === 'codex') { return ourPlace(readSettings(id, p), p) !== undefined; }
         const text = fs.readFileSync(settingsFile(id, p), 'utf-8');
-        return text === ownFile(id, p) || isOurCommand(id === 'cline' ? text.replace(/(['‘’‚‛])\1/g, '$1') : text, p);
+        return isOwnFile(text, id, p) || isOurCommand(id === 'cline' ? text.replace(/(['‘’‚‛])\1/g, '$1') : text, p);
     } catch {
         return false;
     }
@@ -133,7 +140,7 @@ function readSettings(id: AgentId, p: AgentPlaces): Settings {
     try {
         data = text.trim() ? JSON.parse(text.replace(/^\uFEFF/, '')) : {};
     } catch {
-        throw new SetupError(`Файл «${file}» не удалось разобрать, поэтому он не изменён.`);
+        throw new SetupError(L(`Файл «${file}» не удалось разобрать, поэтому он не изменён.`, `Could not parse the file “${file}”, so it was not changed.`));
     }
     const hooks = isObject(data) ? data.hooks ?? {} : undefined;
     if (!isObject(data) || !isObject(hooks)) { throw strange(file); }
@@ -146,7 +153,7 @@ function readSettings(id: AgentId, p: AgentPlaces): Settings {
     return { file, text, data, groups };
 }
 
-const strange = (file: string) => new SetupError(`Файл «${file}» устроен не так, как ожидалось, поэтому он не изменён.`);
+const strange = (file: string) => new SetupError(L(`Файл «${file}» устроен не так, как ожидалось, поэтому он не изменён.`, `The file “${file}” is not structured as expected, so it was not changed.`));
 
 /** Где последняя наша запись: событие, номер группы и номер в ней. */
 function ourPlace(s: Settings, p: AgentPlaces): { event: HookEvent; group: number; hook: number; alone: boolean } | undefined {
@@ -171,7 +178,7 @@ function writeSettings(s: Settings, text: string, change: (data: Json) => void):
     if (!isDeepStrictEqual(got, want)) { throw strange(s.file); }
     fs.mkdirSync(path.dirname(s.file), { recursive: true });
     if (s.text && fs.readFileSync(s.file, 'utf-8') !== s.text) {
-        throw new SetupError(`Файл «${s.file}» только что изменила другая программа. Попробуйте ещё раз.`);
+        throw new SetupError(L(`Файл «${s.file}» только что изменила другая программа. Попробуйте ещё раз.`, `Another program has just changed the file “${s.file}”. Please try again.`));
     }
     writeFileAtomicSync(s.file, text);
 }
@@ -190,7 +197,7 @@ export function connect(id: AgentId, p: AgentPlaces): void {
         return;
     }
     if (fs.existsSync(file)) {
-        throw new SetupError(`Файл «${file}» уже занят другой программой, поэтому он не изменён.`);
+        throw new SetupError(L(`Файл «${file}» уже занят другой программой, поэтому он не изменён.`, `The file “${file}” is already used by another program, so it was not changed.`));
     }
     fs.mkdirSync(path.dirname(file), { recursive: true });
     writeFileAtomicSync(file, ownFile(id, p));
@@ -203,8 +210,8 @@ export function disconnect(id: AgentId, p: AgentPlaces): void {
     if (!isConnected(id, p)) { return; }
     const file = settingsFile(id, p);
     if (id !== 'claude' && id !== 'codex') {
-        if (fs.readFileSync(file, 'utf-8') !== ownFile(id, p)) {
-            throw new SetupError(`Файл «${file}» изменён после подключения, поэтому он не удалён. Уберите из него строки DirgelTrue сами.`);
+        if (!isOwnFile(fs.readFileSync(file, 'utf-8'), id, p)) {
+            throw new SetupError(L(`Файл «${file}» изменён после подключения, поэтому он не удалён. Уберите из него строки DirgelTrue сами.`, `The file “${file}” was changed after connecting, so it was not deleted. Remove the DirgelTrue lines yourself.`));
         }
         fs.rmSync(file, { force: true });
         return;

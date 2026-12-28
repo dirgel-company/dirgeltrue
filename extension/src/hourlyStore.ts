@@ -29,6 +29,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { parseJsonl } from './bufferedLog';
 import { isProcessAlive, LockOptions, withFileLock } from './multiWindow';
+import { L } from './i18n';
 
 export const HOUR_MS = 60 * 60 * 1000;
 export const RETENTION_DAYS = 90;
@@ -388,7 +389,7 @@ export class HourlyStore {
             writeFileAtomicSync(this.ownFile, this.snapshot(), this.ops);
         } catch (err) {
             this.dirty = true;
-            console.error('[DirgelTrue] Ошибка записи журнала часов:', err);
+            console.error(L('[DirgelTrue] Ошибка записи журнала часов:', '[DirgelTrue] Failed to write the hourly log:'), err);
         }
     }
 
@@ -416,7 +417,7 @@ export class HourlyStore {
 
     private enqueue<T>(op: () => Promise<T>, onError: T): Promise<T> {
         const run = this.chain.then(op).catch(err => {
-            console.error('[DirgelTrue] Ошибка журнала часов:', err);
+            console.error(L('[DirgelTrue] Ошибка журнала часов:', '[DirgelTrue] Hourly log error:'), err);
             return onError;
         });
         this.chain = run;

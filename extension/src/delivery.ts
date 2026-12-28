@@ -4,6 +4,7 @@
  * Модуль не зависит от 'vscode' — чистые функции для очереди в extension.ts.
  */
 import type { AgentSource } from './lineOrigin';
+import { L, isEnglish } from './i18n';
 
 /** Не больше событий в пачке (MAX_EVENTS_PER_REQUEST сервера). */
 export const MAX_BATCH_EVENTS = 500;
@@ -307,15 +308,15 @@ export const LOGIN_TIMEOUT_MS = 20_000;
 export function formatWait(ms: number): string {
     const totalSeconds = Math.max(1, Math.ceil(ms / 1000));
     if (totalSeconds < 60) {
-        return `${totalSeconds} с`;
+        return L(`${totalSeconds} с`, `${totalSeconds} s`);
     }
     const minutes = Math.ceil(totalSeconds / 60);
     if (minutes < 60) {
-        return `${minutes} мин`;
+        return L(`${minutes} мин`, `${minutes} min`);
     }
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;
-    return rest > 0 ? `${hours} ч ${rest} мин` : `${hours} ч`;
+    return rest > 0 ? L(`${hours} ч ${rest} мин`, `${hours} h ${rest} min`) : L(`${hours} ч`, `${hours} h`);
 }
 
 /** Машиночитаемый КОД ошибки из тела ответа (поле error, если это код, а не текст). */
@@ -356,26 +357,29 @@ export function describeDetails(data: unknown): string | undefined {
 export function describeLoginFailure(status: number, data: unknown, headers: HeaderSource, now: number = Date.now()): string {
     const code = errorCodeOf(data);
     const waitMs = parseRetryAfterMs(headers, data, now);
-    const wait = waitMs !== undefined ? `Повторите попытку через ${formatWait(waitMs)}.` : 'Повторите попытку позже.';
+    const wait = waitMs !== undefined ? L(`Повторите попытку через ${formatWait(waitMs)}.`, `Try again in ${formatWait(waitMs)}.`) : L('Повторите попытку позже.', 'Try again later.');
 
     if (code === 'ACCOUNT_LOCKED') {
-        return `Вход временно заблокирован после нескольких неудачных попыток. ${wait}`;
+        return L(`Вход временно заблокирован после нескольких неудачных попыток. ${wait}`, `Sign-in is temporarily blocked after several failed attempts. ${wait}`);
     }
     if (status === 429 || code === 'RATE_LIMITED') {
-        const base = plainServerText(humanMessageOf(data)) ?? 'Слишком много попыток входа.';
+        const base = serverMessage(humanMessageOf(data)) ?? L('Слишком много попыток входа.', 'Too many sign-in attempts.');
         return `${base.replace(/\s*$/, '')}${/[.!?]$/.test(base) ? '' : '.'} ${wait}`;
     }
     if (code === 'INVALID_CREDENTIALS') {
-        return 'Неверный логин или пароль.';
+        return L('Неверный логин или пароль.', 'Wrong login or password.');
     }
     if (code === 'ACCOUNT_DISABLED') {
         // 403 при верном пароле: учётную запись отключил администратор. Повтор входа не поможет.
         // Текст берём из message.
-        const base = plainServerText(humanMessageOf(data)) ?? 'Учётная запись отключена администратором компании';
-        return `${base.replace(/[.!]+$/, '')}. Вход невозможен, обратитесь к администратору компании.`;
+        const base = serverMessage(humanMessageOf(data)) ?? L('Учётная запись отключена администратором компании', 'The account has been disabled by the company administrator');
+        return L(`${base.replace(/[.!]+$/, '')}. Вход невозможен, обратитесь к администратору компании.`, `${base.replace(/[.!]+$/, '')}. You cannot sign in, contact your company administrator.`);
     }
     const d = (data && typeof data === 'object' ? data : {}) as { error?: unknown; message?: unknown };
-    return plainServerText(code ? d.message : (d.error || d.message)) ?? `Статус ответа: ${status}`;
+    const fromServer = serverMessage(code ? d.message : (d.error || d.message));
+    if (fromServer) { return fromServer; }
+    if (isEnglish() && code === 'LICENSE_EXPIRED') { return 'The company license has expired. Contact your company administrator.'; }
+    return L(`Статус ответа: ${status}`, `Response status: ${status}${code ? ` (${plainServerText(code)})` : ''}`);
 }
 
 /**
@@ -421,7 +425,7 @@ export function classifyRefreshResponse(status: number, json: boolean, data: unk
         return { kind: 'invalid', code };
     }
     if (status === 403 && code === 'LICENSE_EXPIRED') {
-        return { kind: 'license', code, message: plainServerText(humanMessageOf(data)) };
+        return { kind: 'license', code, message: serverMessage(humanMessageOf(data)) };
     }
     return { kind: 'temporary', status };
 }
@@ -442,36 +446,36 @@ export function isExplicitAuthFailure(status: number, json: boolean, data: unkno
 export function validateEvent(event: unknown, limits?: ServerLimits): string[] {
     const issues: string[] = [];
     if (!event || typeof event !== 'object' || Array.isArray(event)) {
-        return ['событие не является объектом'];
+        return [L('событие не является объектом', 'the event is not an object')];
     }
     const e = event as Record<string, unknown>;
     const maxPath = 512;
     const maxSize = limits?.maxEventSizeChars ?? MAX_EVENT_SIZE_CHARS;
     if (!isUuid(e.eventId)) {
-        issues.push('eventId: ожидается UUID');
+        issues.push(L('eventId: ожидается UUID', 'eventId: expected a UUID'));
     }
     if (typeof e.filePath !== 'string' || e.filePath.length < 1 || e.filePath.length > maxPath) {
-        issues.push(`filePath: строка длиной 1…${maxPath}`);
+        issues.push(L(`filePath: строка длиной 1…${maxPath}`, `filePath: a string of length 1…${maxPath}`));
     }
     if (!EVENT_TYPES.includes(e.eventType as typeof EVENT_TYPES[number])) {
-        issues.push('eventType: неизвестный тип');
+        issues.push(L('eventType: неизвестный тип', 'eventType: unknown type'));
     }
     if (e.agent !== undefined && !Object.values(AGENT_WIRE_NAMES).includes(e.agent as string)) {
-        issues.push('agent: неизвестное имя');
+        issues.push(L('agent: неизвестное имя', 'agent: unknown name'));
     }
     if (typeof e.size !== 'number' || !Number.isInteger(e.size) || e.size < 0 || e.size > maxSize) {
-        issues.push(`size: целое 0…${maxSize}`);
+        issues.push(L(`size: целое 0…${maxSize}`, `size: integer 0…${maxSize}`));
     }
     if (!isIsoTimestampWithZone(e.timestamp)) {
-        issues.push('timestamp: ожидается ISO 8601 с зоной (Z или ±hh:mm)');
+        issues.push(L('timestamp: ожидается ISO 8601 с зоной (Z или ±hh:mm)', 'timestamp: expected ISO 8601 with a zone (Z or ±hh:mm)'));
     }
     // Контракт 2: необязательные поля часовой корзины.
     const size = typeof e.size === 'number' ? e.size : 0;
     if (e.count !== undefined && (typeof e.count !== 'number' || !Number.isInteger(e.count) || e.count < 1 || (size >= 1 && e.count > size))) {
-        issues.push('count: целое ≥ 1, при size ≥ 1 не больше size');
+        issues.push(L('count: целое ≥ 1, при size ≥ 1 не больше size', 'count: integer ≥ 1, not greater than size when size ≥ 1'));
     }
     if (e.maxSize !== undefined && (typeof e.maxSize !== 'number' || !Number.isInteger(e.maxSize) || e.maxSize < 0 || e.maxSize > size)) {
-        issues.push('maxSize: целое 0…size');
+        issues.push(L('maxSize: целое 0…size', 'maxSize: integer 0…size'));
     }
     return issues;
 }
@@ -524,8 +528,8 @@ export function rejectionIssueCodes(issues: unknown): string[] {
 
 /** Что не так с полем, которое сервер отклонил как invalid_format. */
 const BAD_FORMAT_TEXT: ReadonlyMap<unknown, string> = new Map([
-    ['timestamp', 'время события не в формате ISO 8601 с зоной'],
-    ['filePath', 'в пути к файлу есть перенос строки, табуляция или другой служебный символ, переименуйте файл или папку'],
+    ['timestamp', L('время события не в формате ISO 8601 с зоной', 'the event time is not in ISO 8601 format with a zone')],
+    ['filePath', L('в пути к файлу есть перенос строки, табуляция или другой служебный символ, переименуйте файл или папку', 'the file path contains a line break, tab or another control character; rename the file or folder')],
 ]);
 
 /** Тексты по полям с кодом invalid_format; незнакомое поле — общая формулировка. */
@@ -533,7 +537,7 @@ function badFormatReasons(issues: unknown): string[] {
     const list = Array.isArray(issues) ? issues as ({ code?: unknown; path?: unknown } | undefined)[] : [];
     const texts = list
         .filter(i => i?.code === 'invalid_format')
-        .map(i => BAD_FORMAT_TEXT.get(i?.path) ?? 'поле события в неверном формате');
+        .map(i => BAD_FORMAT_TEXT.get(i?.path) ?? L('поле события в неверном формате', 'an event field has the wrong format'));
     return [...new Set(texts)];
 }
 
@@ -541,16 +545,16 @@ function badFormatReasons(issues: unknown): string[] {
 export function describeRejection(reason: string, issues: unknown): string | undefined {
     const codes = rejectionIssueCodes(issues);
     if (codes.includes('timestamp_too_old')) {
-        return `Событие отклонено: время события старше ${MAX_EVENT_AGE_DAYS} дней (timestamp_too_old).`;
+        return L(`Событие отклонено: время события старше ${MAX_EVENT_AGE_DAYS} дней (timestamp_too_old).`, `Event rejected: the event time is older than ${MAX_EVENT_AGE_DAYS} days (timestamp_too_old).`);
     }
     if (codes.includes('timestamp_in_future')) {
-        return 'Событие отклонено: время события впереди часов сервера больше чем на 10 минут (timestamp_in_future). Проверьте часы компьютера.';
+        return L('Событие отклонено: время события впереди часов сервера больше чем на 10 минут (timestamp_in_future). Проверьте часы компьютера.', 'Event rejected: the event time is more than 10 minutes ahead of the server clock (timestamp_in_future). Check your computer clock.');
     }
     const badFormat = badFormatReasons(issues);
     if (badFormat.length > 0) {
-        return `Событие отклонено: ${badFormat.join('; ')} (invalid_format).`;
+        return L(`Событие отклонено: ${badFormat.join('; ')} (invalid_format).`, `Event rejected: ${badFormat.join('; ')} (invalid_format).`);
     }
-    return reason === 'VALIDATION_FAILED' ? 'Событие отклонено сервером: ошибка проверки полей.' : undefined;
+    return reason === 'VALIDATION_FAILED' ? L('Событие отклонено сервером: ошибка проверки полей.', 'The server rejected the event: field validation failed.') : undefined;
 }
 
 /**
@@ -571,8 +575,8 @@ export function clockSkewWarning(skewMs: number | undefined): string | undefined
     if (skewMs === undefined || Math.abs(skewMs) <= CLOCK_SKEW_WARN_MS) {
         return undefined;
     }
-    const direction = skewMs > 0 ? 'отстают' : 'спешат';
-    return `DirgelTrue: часы компьютера ${direction} от серверных больше чем на ${Math.round(Math.abs(skewMs) / 60_000)} мин, события могут отклоняться. Проверьте дату и время в системе.`;
+    const direction = skewMs > 0 ? L('отстают', 'behind') : L('спешат', 'ahead of');
+    return L(`DirgelTrue: часы компьютера ${direction} от серверных больше чем на ${Math.round(Math.abs(skewMs) / 60_000)} мин, события могут отклоняться. Проверьте дату и время в системе.`, `DirgelTrue: your computer clock is ${direction} the server clock by more than ${Math.round(Math.abs(skewMs) / 60_000)} min, events may be rejected. Check the system date and time.`);
 }
 
 export interface IngestResult {
@@ -654,6 +658,12 @@ export function failureActionFor(status: number): FailureAction {
     if (status === 404) { return 'not-found'; }
     if (status === 415) { return 'incompatible'; }
     return 'retry';
+}
+
+export function serverMessage(value: unknown): string | undefined {
+    // Сервер отвечает по-русски: в английском расширении вместо такого текста берётся своё.
+    const text = plainServerText(value);
+    return text && isEnglish() && /[а-яё]/i.test(text) ? undefined : text;
 }
 
 /**

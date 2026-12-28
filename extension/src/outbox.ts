@@ -26,6 +26,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { HOUR_MS, hourStartOf, writeFileAtomicSync } from './hourlyStore';
 import { isProcessAlive } from './multiWindow';
+import { L } from './i18n';
 
 /** Случайная задержка отправки после конца часа: 0…15 мин. */
 export const SEND_JITTER_MS = 15 * 60_000;
@@ -242,7 +243,7 @@ export class HourlyOutbox {
             writeFileAtomicSync(this.file, `${JSON.stringify({ window: `${this.me.pid}.${this.me.session}`, buckets: this.buckets })}\n`);
         } catch (err) {
             this.dirty = true;
-            console.error('[DirgelTrue] Ошибка записи корзин отправки:', err);
+            console.error(L('[DirgelTrue] Ошибка записи корзин отправки:', '[DirgelTrue] Failed to write the send buckets:'), err);
         }
     }
 
