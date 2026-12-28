@@ -1,83 +1,85 @@
-# Политика приватности DirgelTrue
+# DirgelTrue Privacy Policy
 
-Для DirgelTrue 2.0: расширения для VS Code и сервера, который компания ставит у себя. Выпускает DirgelCompany.
+[Русская версия](PRIVACY.ru.md). This is a translation of the Russian text.
 
-## Коротко
-- Код, его куски, переписку с агентами и найденные в коде пароли DirgelTrue на сервер не отправляет.
-- Сервер стоит у вашей компании. К нам, создателям DirgelTrue, с него ничего не приходит.
-- Без согласия статистика не записывается. Запись можно поставить на паузу.
+For DirgelTrue 2.0: the VS Code extension and the server that a company installs on its own machine. Published by DirgelCompany.
 
-## Кто за что отвечает
-За данные на сервере отвечает компания, которая его поставила: она решает, что включить и сколько хранить. Вопросы о своих данных сотрудник задаёт ей. Мы отвечаем только за то, что получаем сами (раздел «Что получаем мы»).
+## In short
+- DirgelTrue does not send code, pieces of code, conversations with agents or passwords found in code to the server.
+- The server belongs to your company. Nothing comes from it to us, the makers of DirgelTrue.
+- Without consent no statistics are recorded. Recording can be paused.
 
-## Что расширение читает на компьютере
-- Файлы с кодом и настройками в открытой папке, журнал действий git и список его файлов. Проверка на ошибки и пароли идёт на этом же компьютере.
-- Буфер обмена, иногда: чтобы отличить вставку. Содержимое не сохраняется и не отправляется.
+## Who is responsible for what
+The company that installed the server is responsible for the data on it: it decides what to turn on and how long to keep it. Employees direct questions about their data to that company. We are responsible only for what we receive ourselves (section "What we receive").
 
-## Что остаётся на компьютере сотрудника
-- **Итоги по файлам и часам:** путь, как появился код, сколько символов. Хранятся 90 дней.
-- **Отпечатки строк,** чтобы узнавать их позже. Прочитать строку по отпечатку нельзя, но у кого есть и эта папка, и точный текст строки, тот может проверить совпадение. Удаляются, если файл не менялся 90 дней.
-- **История замечаний,** до 90 дней: путь файла, вид, состояние, часы, отпечаток строк, случайный номер, ветка git, номер вашей учётной записи и адрес сервера.
-- **Очередь неотправленных записей,** до 30 дней.
-- **Журнал отправки и записи, которые сервер не принял:** пути файлов и время. Хранятся, пока не достигнут предела размера.
-- **Ваши пометки,** 90 дней. Они сохраняются и без согласия, потому что вы ставите их сами.
-- **Отпечатки замечаний, которые вы скрыли:** пока вы их не вернёте.
-- **Данные входа на сервер,** если вы вошли.
+## What the extension reads on the computer
+- Code and settings files in the open folder, the git action log and git's list of files. The check for errors and passwords runs on this same computer.
+- The clipboard, sometimes: to tell a paste apart. Its contents are not saved and not sent.
 
-Текста кода и найденных паролей во всём этом нет.
+## What stays on the employee's computer
+- **Totals by file and hour:** the path, how the code appeared, how many characters. Kept for 90 days.
+- **Line fingerprints,** to recognise lines later. A line cannot be read from its fingerprint, but someone who has both this folder and the exact text of a line can check that they match. Deleted if the file has not changed for 90 days.
+- **History of findings,** up to 90 days: file path, kind, state, hours, line fingerprint, a random number, git branch, your account ID and the server address.
+- **Queue of records not sent yet,** up to 30 days.
+- **Delivery log and records the server did not accept:** file paths and times. Kept until they reach the size limit.
+- **Your self-marks,** 90 days. They are saved even without consent, because you make them yourself.
+- **Fingerprints of findings you hid:** until you bring them back.
+- **Server sign-in data,** if you have signed in.
 
-**Агенты.** Если вы сами подключите агента, расширение добавит запись в его настройки, и агент будет сообщать о своих правках. Имя агента, время, полный путь файла (в том числе вне проекта) и отпечатки строк хранятся до 7 дней. О командах Claude Code хранятся только начало, конец и папка, около 10 минут.
+None of this contains the text of code or the passwords found.
 
-## Что уходит на сервер компании
-Только если задан адрес сервера, сотрудник вошёл и дал согласие, а телеметрия в VS Code не выключена. После конца каждого часа, по каждому файлу:
-- путь файла внутри проекта, а у файла вне проекта только его имя;
-- как появился код: набран, вставлен, принят из подсказки, внесён правкой или записан агентом, и имя агента;
-- сколько символов, сколько раз и самый крупный кусок;
-- час, без минут;
-- случайный номер записи, чтобы не посчитать её дважды.
+**Agents.** If you connect an agent yourself, the extension adds an entry to its settings, and the agent reports its edits. The agent's name, the time, the full file path (including outside the project) and line fingerprints are kept for up to 7 days. For Claude Code commands only the start, the end and the folder are kept, for about 10 minutes.
 
-С каждым запросом уходит номер версии расширения. При входе уходят логин и пароль.
+## What is sent to the company's server
+Only if a server address is set, the employee has signed in and given consent, and telemetry in VS Code is not turned off. After each hour ends, for each file:
+- the path of the file inside the project, and for a file outside the project only its name;
+- how the code appeared: typed, pasted, accepted from a suggestion, made by a programmatic edit or written by an agent, and the agent's name;
+- how many characters, how many edits and the length of the largest fragment;
+- the hour, without minutes;
+- a random record number, so that it is not counted twice.
 
-**Замечания.** Если компания включила их приём (по умолчанию выключен), уходят вид замечания, путь файла, чья это строка, состояние (открыто, исправлено или скрыто вами), часы и случайный номер. Уходят и замечания, которые вы скрыли, и замечания в коде, написанном раньше. Ни сама строка, ни найденный пароль не уходят.
+Every request carries the extension's version number. At sign-in the login and password are sent.
 
-## Что ещё хранит сервер компании
-- Учётные записи: логин, имя, пароль в виде хеша.
-- Время получения записей.
-- Входы в учётную запись: кто и когда.
-- Счётчики неверных паролей: логин и IP-адрес только в виде хеша.
-- Название компании и сведения о её ключе: номер, срок, число мест.
-- Журнал безопасности: действия с учётными записями, логин в открытом виде, IP-адрес в виде хеша, вид программы.
-- Журнал работы сервера: номер сотрудника, время и число принятых записей, версия расширения. Логинов и IP-адресов в нём нет.
+**Findings.** If the company has turned on receiving them (off by default), the following is sent: the kind of finding, the file path, whose line it is, the state (open, fixed or hidden by you), the hours and a random number. Findings you hid and findings in code written earlier are sent too. Neither the line itself nor the password found is sent.
 
-## Кто это видит
-По умолчанию тимлид видит список сотрудников и общие итоги по компании, без разбивки по людям.
+## What else the company's server stores
+- Accounts: login, name, and the password as a hash.
+- The time records were received.
+- Sign-ins to accounts: who and when.
+- Counters of wrong passwords: login and IP address only as a hash.
+- The company name and information about its key: number, expiry date, number of seats.
+- Security log: actions on accounts, the login in plain text, the IP address as a hash, the name and version of the program the request came from (User-Agent; for a browser it also names the operating system).
+- Server operation log: the employee's internal account ID, time and number of records accepted, extension version. It contains no logins or IP addresses.
 
-Компания может включить ему данные по каждому сотруднику: страницу с итогами и файлами, отчёт о времени работы в редакторе и ленту записей с именами. Каждое включается отдельно. Если включена страница, сотрудник видит те же данные о себе в сводке расширения. Отчёт о времени и лента видны только тимлиду. Если включён приём замечаний, тимлид видит и число замечаний каждого вида.
+## Who sees this
+By default the team lead sees the list of employees and company-wide totals, with no breakdown by person.
 
-Другие сотрудники чужих данных не видят. Тот, кто управляет самим сервером, может прочитать базу целиком. Если компания создала ключ для своих программ (B2B), по нему видны только общие числа, без имён.
+The company can turn on data about each employee for the team lead: a page with totals and files, a report on time spent working in the editor and an event feed with names. Each is turned on separately. If the page is on, the employee sees the same data about themselves in the extension's summary. The time report and the event feed are visible only to the team lead. If receiving findings is on, the team lead also sees the number of findings of each kind. If both receiving findings and the employee page are on, the team lead sees the list of that person's findings: kind, file path, whose line it is, state and hours. The employee sees these findings in their own summary too.
 
-## Сколько хранится на сервере
-Если компания не изменила сроки:
-- записи о коде и замечания: 90 дней;
-- журнал безопасности: 365 дней;
-- записи о входах: не дольше примерно 60 дней, счётчики неверных паролей: около суток;
-- журнал работы сервера: старое стирается по размеру, а не по сроку;
-- ежедневные копии базы: последние 14, они зашифрованы. Удалённое из базы остаётся в копии, пока не удалена сама копия. На время обновления делается ещё одна копия, она не зашифрована и после удачного обновления удаляется.
+Other employees do not see anyone else's data. Whoever administers the server itself can read the whole database. If the company has created a key for its own programs (B2B), it shows only overall numbers, without names.
 
-Когда компания убирает сотрудника, его учётная запись отключается, а записи о коде хранятся до конца своего срока. Полностью удалить его данные может тимлид отдельным запросом к серверу, кнопки в панели для этого нет. Логин после этого остаётся в журнале безопасности до 365 дней.
+## How long data is kept on the server
+Unless the company changed the periods:
+- records about code and findings: 90 days;
+- security log: 365 days;
+- sign-in records: no longer than about 60 days, counters of wrong passwords: about a day;
+- server operation log: old entries are erased by size, not by age;
+- daily database backups: the last 14, encrypted. What is deleted from the database stays in a backup until the backup itself is deleted. During an update one more copy is made; it is not encrypted and is deleted after a successful update. After a database restore or an update rollback, unencrypted copies may remain on the server until someone deletes them by hand.
 
-## Что получаем мы
-- **Заявка на ключ:** вы заполняете форму на сайте или пишете нам в Telegram. Из формы нам в Telegram приходят название компании, почта, какой ключ, число мест и сообщение. Сайт заявки не хранит. Ваш IP-адрес он держит только в памяти и учитывает десять минут, чтобы остановить поток заявок; в Telegram адрес не уходит. Если пишете сами, мы видим ваше имя в Telegram и то, что вы написали. Заявки и переписку храним не дольше года. Название компании, почту или другой контакт, число мест и номер ключа храним, пока ключ действует, и ещё год после.
-- **Сайт:** на нём, кроме страницы с формой заявки, стоит Яндекс.Метрика с Вебвизором. Яндекс получает IP-адрес, сведения о браузере, адрес страницы и откуда вы пришли, ставит cookie и записывает действия: движения мыши, нажатия, прокрутку, переходы по ссылкам. Нам видны эти отчёты и записи. Сайт размещён на Vercel, он тоже видит IP-адрес посетителя.
-- **Скачивание:** GitHub и магазин VS Code видят IP-адрес того, кто скачивает. Нам они показывают статистику: посещения, скачивания, источники переходов. Если вы сами оставили отзыв, звезду или сообщение, мы видим ваше имя там.
-- С сервера компании и из расширения мы не получаем ничего.
+When the company removes an employee, the account is disabled and the records about code and the findings are kept until the end of their period. The team lead can delete all of the employee's data with a separate request to the server; there is no button for this in the panel. The login stays in the security log for up to 365 days after that.
 
-Если сервер открыт на адресе из интернета, его веб-сервер сам обращается к службе бесплатных сертификатов (Let's Encrypt или ZeroSSL) и сообщает ей адрес сайта. Такие адреса попадают в открытые реестры сертификатов.
+## What we receive
+- **Key request:** you fill in the form on the website or write to us on Telegram. From the form we receive in Telegram the company name, email, which key, number of seats and your message. The website does not store requests. It keeps your IP address only in memory and counts it for ten minutes, to stop a flood of requests; the address is not sent to Telegram. If you write to us yourself, we see your Telegram name and what you wrote. We keep requests and correspondence for no longer than a year. We keep the company name, email or other contact, number of seats and key number while the key is valid and for one more year.
+- **Website:** it runs Yandex Metrica with Session Replay (Webvisor), except on the page with the request form. Yandex receives the IP address, browser details, the page address and where you came from, sets cookies and records actions: mouse movements, clicks, scrolling, following links. We can see these reports and recordings. The website is hosted on Vercel, which also sees the visitor's IP address.
+- **Downloading:** GitHub and the VS Code Marketplace see the IP address of whoever downloads. They show us statistics: visits, downloads, traffic sources. If you leave a review, a star or a message yourself, we see your name there.
+- We receive nothing from the company's server or from the extension.
 
-## Ваши права
-Узнать, что о вас хранится, исправить или удалить: на сервере компании обращайтесь к компании. О том, что получили мы, пишите нам. Отвечаем в течение 30 дней.
+If the server is open at an address on the internet, its web server itself contacts a free certificate service (Let's Encrypt or ZeroSSL) and tells it the site address. Such addresses appear in public certificate registries.
 
-## Кто мы
-DirgelCompany. Связь: Telegram [@Dirgell](https://t.me/Dirgell), сайт [dirgel.vercel.app](https://dirgel.vercel.app).
+## Your rights
+To find out what is stored about you, correct or delete it: for the company's server, contact the company. About what we received, write to us. We answer within 30 days.
 
-Если политика изменится, мы обновим этот текст и дату. Действует с 26 декабря 2026 года.
+## Who we are
+DirgelCompany. Contact: Telegram [@Dirgell](https://t.me/Dirgell), website [dirgel.vercel.app](https://dirgel.vercel.app).
+
+If the policy changes, we will update this text and the date. Effective from 28 December 2026.

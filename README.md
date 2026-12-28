@@ -127,7 +127,7 @@ The list of employees and, by default, only company-wide totals from the statist
 - if agents are connected, their messages about edits: agent name, time, full file path and line fingerprints, without code or conversations. For Claude Code terminal commands, the time and folder are kept for a short while, without the command itself;
 - information about code check findings, without code or passwords. If the server has answered that it does not accept findings, new ones are not recorded.
 
-To tell a paste apart, the extension sometimes reads the clipboard but does not save it. The full list with retention periods: [privacy policy](PRIVACY.md) (in Russian). Employee consent: [consent.ts](extension/src/consent.ts).
+To tell a paste apart, the extension sometimes reads the clipboard but does not save it. The full list with retention periods: [privacy policy](PRIVACY.md). Employee consent: [consent.ts](extension/src/consent.ts).
 
 ## Found a problem?
 
